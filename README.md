@@ -1,18 +1,18 @@
-# Thread Exercise (Spring Boot + Multithreading)
+﻿# Thread Exercise (Spring Boot + Multithreading)
 
-Project luy?n t?p da lu?ng g?m 2 b�i:
-- B�i 1: Import Excel s? lu?ng l?n (h? tr? 500,000 records) theo co ch? batch + multi-thread.
-- B�i 2: M� ph?ng chuy?n ti?n d?ng th?i gi?a 100 t�i kho?n v� d?m b?o t?ng ti?n kh�ng d?i.
+Project luyện tập đa luồng gồm 2 bài:
+- Bài 1: Import Excel số lượng lớn (hỗ trợ 500,000 records) theo cơ chế batch + multi-thread.
+- Bài 2: Mô phỏng chuyển tiền đồng thời giữa 100 tài khoản và đảm bảo tổng tiền không đổi.
 
 ## Tech Stack
 - Java 17
 - Spring Boot 3.5.14
 - Spring Data JPA
 - PostgreSQL
-- Apache POI (d?c Excel)
+- Apache POI (đọc Excel)
 - Swagger OpenAPI
 
-## 1) Clone v� ch?y PostgreSQL b?ng Docker
+## 1) Chạy PostgreSQL bằng Docker
 
 ```bash
 docker rm -f pg-exercise 2>/dev/null
@@ -25,18 +25,18 @@ docker run --name pg-exercise \
   -d postgres:16
 ```
 
-Ki?m tra DB d� s?n s�ng:
+Kiểm tra DB đã sẵn sàng:
 
 ```bash
 docker ps
 docker logs pg-exercise --tail 50
 ```
 
-Y�u c?u ph?i th?y port map `5432:5432` v� log `database system is ready to accept connections`.
+Cần thấy port map `5432:5432` và log `database system is ready to accept connections`.
 
-## 2) C?u h�nh ?ng d?ng
+## 2) Cấu hình ứng dụng
 
-File c?u h�nh: `src/main/resources/application.properties`
+File: `src/main/resources/application.properties`
 
 ```properties
 spring.datasource.url=jdbc:postgresql://localhost:5432/exercise
@@ -49,7 +49,7 @@ spring.servlet.multipart.max-file-size=50MB
 spring.servlet.multipart.max-request-size=50MB
 ```
 
-## 3) Ch?y project
+## 3) Chạy project
 
 ```bash
 ./mvnw spring-boot:run
@@ -61,21 +61,21 @@ Swagger UI:
 OpenAPI JSON:
 - [http://localhost:8080/v3/api-docs](http://localhost:8080/v3/api-docs)
 
-## 4) Ba API ch�nh
+## 4) Ba API chính
 
-### API 1: Ch?y m� ph?ng giao d?ch da lu?ng
+### API 1: Chạy mô phỏng giao dịch đa luồng
 - Method: `POST`
 - Path: `/api/payment/run`
 - Query params:
   - `transactions` (default `1000`)
   - `threads` (default `20`)
 
-V� d? request:
+Ví dụ request:
 ```bash
 curl -X POST "http://localhost:8080/api/payment/run?transactions=1000&threads=20"
 ```
 
-V� d? response:
+Ví dụ response:
 ```json
 {
   "message": "done",
@@ -86,7 +86,7 @@ V� d? response:
 }
 ```
 
-V� d? log khi ch?y:
+Ví dụ log khi chạy:
 ```text
 [pool-3-thread-1] Transfer SUCCESS | FROM Account-15 | TO Account-32 | AMOUNT: 250
 [pool-3-thread-7] Transfer FAILED  | FROM Account-5  | TO Account-92 | AMOUNT: 488
@@ -94,42 +94,37 @@ V� d? log khi ch?y:
 Total money after 1000 transactions: 1000000
 ```
 
-### API 2: L?y t?ng ti?n hi?n t?i trong h? th?ng
+### API 2: Lấy tổng tiền hiện tại trong hệ thống
 - Method: `GET`
 - Path: `/api/payment/total-money`
 
-V� d? request:
+Ví dụ request:
 ```bash
 curl "http://localhost:8080/api/payment/total-money"
 ```
 
-V� d? response:
+Ví dụ response:
 ```json
 {
   "totalMoney": 1000000
 }
 ```
 
-Log li�n quan:
-```text
-(no per-request log b?t bu?c, t?ng ti?n d� du?c x�c nh?n khi ch?y /api/payment/run)
-```
-
-### API 3: Import nh�n s? t? Excel (da lu?ng)
+### API 3: Import nhân sự từ Excel (đa luồng)
 - Method: `POST`
 - Path: `/api/employees/import`
 - Content-Type: `multipart/form-data`
 - Form params:
-  - `file` (b?t bu?c)
+  - `file` (bắt buộc)
   - `batchSize` (default `1000`)
   - `threads` (default `8`)
 
-Template c?t Excel (3 c?t):
+Template cột Excel (3 cột):
 - `code`
 - `fullName`
 - `email`
 
-V� d? request:
+Ví dụ request:
 ```bash
 curl -X POST "http://localhost:8080/api/employees/import" \
   -F "file=@test-data/employees-random-500000.xlsx" \
@@ -137,7 +132,7 @@ curl -X POST "http://localhost:8080/api/employees/import" \
   -F "threads=8"
 ```
 
-V� d? response:
+Ví dụ response:
 ```json
 {
   "message": "Import completed",
@@ -150,25 +145,23 @@ V� d? response:
 }
 ```
 
-V� d? log khi import:
+Ví dụ log khi import:
 ```text
 [pool-4-thread-3] Batch 10/250 saved 2000 rows
 [pool-4-thread-8] Batch 11/250 saved 2000 rows
 ...
 ```
 
-## 5) Test data m?u
+## 5) Test data mẫu
 
-�� c� s?n file test trong project:
-- `test-data/employees-random-1000.xlsx`
+Đã có sẵn file test trong project:
 - `test-data/employees-random-500000.xlsx`
 
-## 6) Luu � quan tr?ng
-- N?u g?p l?i `Connection to localhost:5432 refused`:
-  - Ki?m tra container PostgreSQL dang ch?y.
-  - Ki?m tra d�ng port mapping `5432:5432`.
-- N?u g?p l?i upload `MaxUploadSizeExceededException`:
-  - Tang `spring.servlet.multipart.max-file-size` v� `max-request-size`.
-- V?i import 500k records, n�n tang heap JVM n?u m�y y?u:
-  - V� d?: `MAVEN_OPTS="-Xms512m -Xmx2g"`.
-
+## 6) Lưu ý quan trọng
+- Nếu gặp lỗi `Connection to localhost:5432 refused`:
+  - Kiểm tra container PostgreSQL đang chạy.
+  - Kiểm tra đúng port mapping `5432:5432`.
+- Nếu gặp lỗi upload `MaxUploadSizeExceededException`:
+  - Tăng `spring.servlet.multipart.max-file-size` và `max-request-size`.
+- Với import 500k records, nên tăng heap JVM nếu máy yếu:
+  - Ví dụ: `MAVEN_OPTS="-Xms512m -Xmx2g"`.
